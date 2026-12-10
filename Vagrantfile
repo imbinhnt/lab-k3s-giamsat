@@ -11,8 +11,9 @@ Vagrant.configure("2") do |config|
   config.vm.box_check_update = false
   config.vm.boot_timeout = 600
 
-    config.vm.synced_folder ".", "/vagrant", type: "rsync",
-    rsync__exclude: [".git/", ".vagrant/"]
+  config.vm.synced_folder ".", "/vagrant", type: "nfs", nfs_version: 4, nfs_udp: false
+    # config.vm.synced_folder ".", "/vagrant", type: "rsync",
+    # rsync__exclude: [".git/", ".vagrant/"]
 
   config.vm.provider :libvirt do |libvirt|
     libvirt.driver = "kvm"

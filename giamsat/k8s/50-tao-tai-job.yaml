@@ -1,0 +1,30 @@
+# Tạo tải đều vào diem-sv trong 15 phút từ bên trong cụm (2 Pod song song)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tao-tai
+  namespace: diemsv
+spec:
+  parallelism: 2
+  completions: 2
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: tai
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              end=$(( $(date +%s) + 900 ))
+              while [ "$(date +%s)" -lt "$end" ]; do
+                wget -q -O /dev/null -T 3 http://diemsv.diemsv.svc/api/diem || true
+                wget -q -O /dev/null -T 3 http://diemsv.diemsv.svc/health || true
+                sleep 0.1
+              done
+          resources:
+            requests: { cpu: 20m, memory: 16Mi }
+            limits: { cpu: 200m, memory: 32Mi }

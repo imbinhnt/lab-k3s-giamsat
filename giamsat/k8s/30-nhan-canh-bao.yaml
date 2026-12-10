@@ -1,0 +1,69 @@
+# Bộ nhận webhook tối giản: in mỗi cảnh báo Alertmanager gửi tới ra log (thay cho email/Telegram trong lab)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nhan-canh-bao
+  namespace: monitoring
+data:
+  nhan.py: |
+    import json
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            for a in body.get("alerts", []):
+                print(json.dumps({"status": a["status"],
+                                  "alertname": a["labels"].get("alertname"),
+                                  "severity": a["labels"].get("severity"),
+                                  "summary": a["annotations"].get("summary"),
+                                  "startsAt": a["startsAt"]}, ensure_ascii=False), flush=True)
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+
+    HTTPServer(("0.0.0.0", 8080), H).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nhan-canh-bao
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: nhan-canh-bao }
+  template:
+    metadata:
+      labels: { app: nhan-canh-bao }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: nhan
+          image: python:3.12-slim
+          command: ["python3", "-u", "/app/nhan.py"]
+          ports:
+            - containerPort: 8080
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 64Mi }
+          volumeMounts:
+            - { name: code, mountPath: /app, readOnly: true }
+      volumes:
+        - name: code
+          configMap: { name: nhan-canh-bao }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nhan-canh-bao
+  namespace: monitoring
+spec:
+  selector: { app: nhan-canh-bao }
+  ports:
+    - port: 8080
+      targetPort: 8080

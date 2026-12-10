@@ -1,0 +1,38 @@
+rule_files: [diemsv-rules.yaml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    name: up bằng 0 và tỉ lệ lỗi 10%
+    input_series:
+      - series: 'diemsv_http_requests_total{job="diemsv",code="200"}'
+        values: '0+90x40'
+      - series: 'diemsv_http_requests_total{job="diemsv",code="500"}'
+        values: '0+10x40'
+      - series: 'up{job="diemsv"}'
+        values: '1x10 0x10'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: DiemsvDown
+      - eval_time: 7m
+        alertname: DiemsvDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: diemsv }
+            exp_annotations: { summary: "Prometheus không thu thập được diem-sv" }
+      - eval_time: 9m
+        alertname: DiemsvTyLeLoiCao
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: { summary: "Tỉ lệ lỗi 5xx của diem-sv vượt 5%" }
+  - interval: 30s
+    name: không còn đích nào (scale về 0)
+    input_series:
+      - series: 'up{job="diemsv"}'
+        values: '1x10 _x40'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: DiemsvDown
+      - eval_time: 18m
+        alertname: DiemsvDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: diemsv }
+            exp_annotations: { summary: "Prometheus không thu thập được diem-sv" }

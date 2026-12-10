@@ -1,0 +1,42 @@
+# Loki chế độ một tiến trình (Monolithic), lưu trên đĩa – CHỈ dùng cho lab
+# Theo "Install the monolithic Helm chart" (Loki 3.7.x, chart grafana-community/loki)
+deploymentMode: Monolithic
+loki:
+  auth_enabled: false                # lab một người dùng
+  commonConfig:
+    replication_factor: 1            # bắt buộc khi chỉ có 1 bản sao
+  schemaConfig:
+    configs:
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index: { prefix: loki_index_, period: 24h }
+  storage:
+    type: filesystem
+  limits_config:
+    retention_period: 48h
+singleBinary:
+  replicas: 1
+  persistence: { size: 2Gi }
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+# Tắt các thành phần không cần cho lab (mặc định có thể xin nhiều GB RAM)
+chunksCache: { enabled: false }      # [CẦN KIỂM CHỨNG tên khóa theo phiên bản chart]
+resultsCache: { enabled: false }
+lokiCanary: { enabled: false }
+test: { enabled: false }
+backend: { replicas: 0 }
+read: { replicas: 0 }
+write: { replicas: 0 }
+ingester: { replicas: 0 }
+querier: { replicas: 0 }
+queryFrontend: { replicas: 0 }
+queryScheduler: { replicas: 0 }
+distributor: { replicas: 0 }
+compactor: { replicas: 0 }
+indexGateway: { replicas: 0 }
+bloomPlanner: { replicas: 0 }
+bloomBuilder: { replicas: 0 }
+bloomGateway: { replicas: 0 }

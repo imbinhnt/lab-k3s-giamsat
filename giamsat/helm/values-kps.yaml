@@ -1,0 +1,74 @@
+# kube-prometheus-stack cho cụm k3s 3 node của lab (bản gọn, đủ dùng cho học tập)
+# k3s gộp controller-manager, scheduler, proxy, etcd/SQLite vào một tiến trình,
+# không lộ ra như các Pod riêng → tắt các mục giám sát này để tránh cảnh báo giả.
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }
+kubeEtcd: { enabled: false }
+defaultRules:
+  rules:                      # [CẦN KIỂM CHỨNG tên khóa theo phiên bản chart]
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+
+prometheus:
+  prometheusSpec:
+    # Nhận MỌI ServiceMonitor/PrometheusRule trong cụm, không bắt buộc nhãn release
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    retention: 2d             # lab: giữ 2 ngày dữ liệu
+    resources:
+      requests: { cpu: 200m, memory: 512Mi }
+      limits: { memory: 1Gi }
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 20m, memory: 64Mi }
+  config:
+    global: { resolve_timeout: 5m }
+    route:
+      receiver: webhook-lab
+      group_by: [alertname, namespace]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      routes:
+        - matchers: ['alertname = "Watchdog"']     # cảnh báo "nhịp tim", luôn kích hoạt
+          receiver: "null"
+        - matchers: ['alertname = "InfoInhibitor"']
+          receiver: "null"
+    inhibit_rules:                 # diem-sv đã sập thì các cảnh báo warning của nó là nhiễu
+      - source_matchers: ['alertname = "DiemsvDown"']
+        target_matchers: ['alertname =~ "Diemsv.+"', 'severity = "warning"']
+    receivers:
+      - name: "null"
+      - name: webhook-lab
+        webhook_configs:
+          - url: http://nhan-canh-bao.monitoring.svc:8080/
+            send_resolved: true
+
+grafana:
+  admin:
+    existingSecret: grafana-admin   # tạo bằng kubectl ở Task 2, không ghi mật khẩu vào tệp
+    userKey: admin-user
+    passwordKey: admin-password
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [grafana.lab.local]
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki
+      url: http://loki-gateway.loki.svc.cluster.local   # [CẦN KIỂM CHỨNG tên Service]
+      access: proxy
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard      # ConfigMap có nhãn này được nạp thành dashboard
+      labelValue: "1"
+      searchNamespace: ALL

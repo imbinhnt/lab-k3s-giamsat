@@ -1,0 +1,14 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: diemsv
+  namespace: diemsv
+  labels:
+    release: monitoring          # dự phòng nếu chart vẫn lọc theo nhãn release
+spec:
+  selector:
+    matchLabels: { app: diemsv } # chọn Service diemsv (Task 5)
+  endpoints:
+    - port: http                 # tên cổng trong Service
+      path: /metrics
+      interval: 15s

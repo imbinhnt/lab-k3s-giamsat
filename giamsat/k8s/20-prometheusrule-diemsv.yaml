@@ -1,0 +1,52 @@
+# Cùng nội dung tests/diemsv-rules.yaml (đã kiểm thử bằng promtool)
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: diemsv
+  namespace: diemsv
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: diemsv-slo
+      rules:
+        - record: diemsv:sli_loi:ratio_rate5m
+          expr: |
+            sum(rate(diemsv_http_requests_total{code=~"5.."}[5m]))
+              / sum(rate(diemsv_http_requests_total[5m]))
+        - record: diemsv:sli_loi:ratio_rate1h
+          expr: |
+            sum(rate(diemsv_http_requests_total{code=~"5.."}[1h]))
+              / sum(rate(diemsv_http_requests_total[1h]))
+        - record: diemsv:latency:p95_5m
+          expr: |
+            histogram_quantile(0.95, sum by (le) (
+              rate(diemsv_http_request_duration_seconds_bucket{path="/api/diem"}[5m])))
+    - name: diemsv-canh-bao
+      rules:
+        - alert: DiemsvDown
+          # up = 0: thu thập lỗi; absent(): không còn đích nào (ví dụ scale về 0 Pod)
+          expr: up{job="diemsv"} == 0 or absent(up{job="diemsv"})
+          for: 1m
+          labels: { severity: critical }
+          annotations:
+            summary: "Prometheus không thu thập được diem-sv"
+        - alert: DiemsvTyLeLoiCao
+          expr: diemsv:sli_loi:ratio_rate5m > 0.05
+          for: 2m
+          labels: { severity: warning }
+          annotations:
+            summary: "Tỉ lệ lỗi 5xx của diem-sv vượt 5%"
+        - alert: DiemsvDotNganSachNhanh
+          expr: |
+            diemsv:sli_loi:ratio_rate1h > (14.4 * 0.005)
+            and diemsv:sli_loi:ratio_rate5m > (14.4 * 0.005)
+          labels: { severity: critical }
+          annotations:
+            summary: "diem-sv đốt ngân sách lỗi SLO 99,5% nhanh hơn 14,4 lần"
+        - alert: DiemsvChamP95
+          expr: diemsv:latency:p95_5m > 0.3
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "p95 độ trễ /api/diem vượt 300 ms"

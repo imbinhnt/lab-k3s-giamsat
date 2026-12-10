@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: diemsv-data
+  namespace: diemsv
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path        # StorageClass mặc định của k3s
+  resources:
+    requests:
+      storage: 1Gi

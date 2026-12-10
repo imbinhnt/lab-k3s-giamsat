@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: diemsv
+  namespace: diemsv
+  labels: { app: diemsv }
+spec:
+  type: ClusterIP
+  selector: { app: diemsv }        # phải khớp nhãn của Pod
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

@@ -1,0 +1,17 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: diemsv
+  namespace: diemsv
+spec:
+  ingressClassName: traefik          # k3s cài sẵn Traefik
+  rules:
+    - host: diemsv.lab.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: diemsv
+                port: { name: http }

@@ -1,0 +1,6 @@
+.vagrant/
+.k3s-token
+kubeconfig
+*.tar
+app/data/
+__pycache__/

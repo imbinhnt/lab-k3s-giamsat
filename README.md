@@ -1,5 +1,9 @@
 # COMP1704 – Lab tích hợp: cụm Kubernetes k3s 3 node, triển khai diem-sv và giám sát
-
+## Yêu cầu máy host (Linux)
+- 12 GB RAM (3 VM dùng 7 GB), 4 lõi CPU, bật ảo hóa VT-x/AMD-V trong BIOS
+- libvirt/KVM đang chạy, user thuộc nhóm `libvirt`
+- Vagrant + plugin: `vagrant plugin install vagrant-libvirt`
+- Trên Fedora: `sudo dnf install @virtualization vagrant vagrant-libvirt`
 Hướng dẫn chi tiết: Lab_K8s_GiamSat_TichHop.docx (6 tiết, 2 buổi)
 
 Buổi 1 – Kubernetes

@@ -45,6 +45,8 @@ Vagrant.configure("2") do |config|
         libvirt.memory = n[:mem]
         libvirt.title = n[:name]
       end
+      # IP tĩnh cho eth1 trong guest; không phụ thuộc bước cấu hình một lần của plugin
+      node.vm.provision "shell", path: "scripts/netplan.sh", args: n[:ip]
       # Chỉ chuẩn bị hệ điều hành; cài k3s làm tay ở Task 2 để hiểu từng bước
       node.vm.provision "shell", path: "scripts/common.sh"
     end

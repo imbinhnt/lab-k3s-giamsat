@@ -18,7 +18,7 @@ spec:
       topologySpreadConstraints:          # trải đều Pod lên các node
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
+          whenUnsatisfiable: DoNotSchedule
           labelSelector:
             matchLabels: { app: web }
       containers:
